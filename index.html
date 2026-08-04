@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="A premium expense calculator to track income, expenses, and remaining balance with beautiful visualizations and delightful micro-interactions.">
+  <title>ExpenseFlow — Track Your Finances</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Ambient Background Orbs — slow-floating colored lights behind everything -->
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <!-- Confetti Canvas — celebration particles on successful add -->
+  <canvas id="confetti-canvas" aria-hidden="true"></canvas>
+
+  <div class="app-container">
+    <!-- ──────────────── Header ──────────────── -->
+    <header class="app-header" id="app-header">
+      <div class="header-left">
+        <div class="logo-icon" id="logo-icon">
+          <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+            <rect x="2" y="6" width="24" height="16" rx="3" stroke="currentColor" stroke-width="2"/>
+            <line x1="2" y1="12" x2="26" y2="12" stroke="currentColor" stroke-width="2"/>
+            <circle cx="20" cy="18" r="2" fill="currentColor"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="app-title">ExpenseFlow</h1>
+          <p class="app-subtitle" id="current-date"></p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="btn-icon" id="btn-export" title="Export Data" aria-label="Export data">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/>
+            <line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+        </button>
+        <button class="btn-icon btn-icon--danger" id="btn-clear-all" title="Clear All Data" aria-label="Clear all data">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="3 6 5 6 21 6"/>
+            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- ──────────────── Balance Overview Cards ──────────────── -->
+    <section class="balance-section" id="balance-section">
+      <!-- Total Balance — hero card spanning full width -->
+      <div class="balance-card balance-card--total" id="card-balance">
+        <div class="balance-card__shimmer"></div>
+        <div class="balance-card__label">
+          <span class="balance-dot balance-dot--total"></span>
+          Total Balance
+        </div>
+        <div class="balance-card__amount" id="total-balance">
+          <span class="amount-digits">₹0.00</span>
+        </div>
+        <div class="balance-card__trend" id="balance-trend">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <line x1="12" y1="19" x2="12" y2="5"/>
+            <polyline points="5 12 12 5 19 12"/>
+          </svg>
+          <span id="balance-trend-text">Start tracking</span>
+        </div>
+      </div>
+      <!-- Income card -->
+      <div class="balance-card balance-card--income" id="card-income">
+        <div class="balance-card__label">
+          <span class="balance-dot balance-dot--income"></span>
+          Total Income
+        </div>
+        <div class="balance-card__amount" id="total-income">
+          <span class="amount-digits">₹0.00</span>
+        </div>
+        <div class="balance-card__icon" aria-hidden="true">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+            <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/>
+            <polyline points="17 6 23 6 23 12"/>
+          </svg>
+        </div>
+      </div>
+      <!-- Expense card -->
+      <div class="balance-card balance-card--expense" id="card-expense">
+        <div class="balance-card__label">
+          <span class="balance-dot balance-dot--expense"></span>
+          Total Expenses
+        </div>
+        <div class="balance-card__amount" id="total-expense">
+          <span class="amount-digits">₹0.00</span>
+        </div>
+        <div class="balance-card__icon" aria-hidden="true">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+            <polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/>
+            <polyline points="17 18 23 18 23 12"/>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- ──────────────── Chart Section ──────────────── -->
+    <section class="chart-section glass-card" id="chart-section">
+      <div class="chart-header">
+        <h2 class="section-title">Spending Breakdown</h2>
+        <div class="chart-toggle" id="chart-toggle">
+          <span class="chart-toggle__pill" id="chart-pill"></span>
+          <button class="chart-toggle__btn active" data-chart="donut" id="btn-donut-chart">Donut</button>
+          <button class="chart-toggle__btn" data-chart="bar" id="btn-bar-chart">Bar</button>
+        </div>
+      </div>
+      <div class="chart-container" id="chart-container">
+        <canvas id="donut-chart" width="260" height="260"></canvas>
+        <div class="chart-legend" id="chart-legend"></div>
+      </div>
+      <div class="chart-container chart-container--bar hidden" id="bar-chart-container">
+        <div class="bar-chart" id="bar-chart"></div>
+      </div>
+      <div class="chart-empty" id="chart-empty">
+        <div class="chart-empty__icon">
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2">
+            <circle cx="12" cy="12" r="10"/>
+            <path d="M12 6v6l4 2"/>
+          </svg>
+        </div>
+        <p class="chart-empty__title">No spending data yet</p>
+        <p class="chart-empty__desc">Add an expense transaction to see your breakdown</p>
+      </div>
+    </section>
+
+    <!-- ──────────────── Add Transaction Form ──────────────── -->
+    <section class="add-section glass-card" id="add-section">
+      <h2 class="section-title">Add Transaction</h2>
+      <form id="transaction-form" autocomplete="off">
+        <!-- Type selector with sliding indicator -->
+        <div class="type-selector" id="type-selector">
+          <span class="type-selector__pill" id="type-pill"></span>
+          <button type="button" class="type-btn type-btn--expense active" id="btn-type-expense" data-type="expense">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+              <line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+            Expense
+          </button>
+          <button type="button" class="type-btn type-btn--income" id="btn-type-income" data-type="income">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+              <line x1="12" y1="5" x2="12" y2="19"/>
+              <line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+            Income
+          </button>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group form-group--grow">
+            <label for="input-description" class="form-label">Description</label>
+            <input type="text" id="input-description" class="form-input" placeholder="e.g. Grocery shopping" required maxlength="60">
+          </div>
+          <div class="form-group">
+            <label for="input-amount" class="form-label">Amount (₹)</label>
+            <input type="number" id="input-amount" class="form-input" placeholder="0.00" required min="0.01" step="0.01">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="input-category" class="form-label">Category</label>
+            <select id="input-category" class="form-input form-select">
+              <optgroup label="Expenses" id="expense-categories">
+                <option value="food">🍔 Food & Dining</option>
+                <option value="transport">🚗 Transport</option>
+                <option value="shopping">🛍️ Shopping</option>
+                <option value="bills">📄 Bills & Utilities</option>
+                <option value="entertainment">🎬 Entertainment</option>
+                <option value="health">💊 Health</option>
+                <option value="education">📚 Education</option>
+                <option value="other-expense">📦 Other</option>
+              </optgroup>
+              <optgroup label="Income" id="income-categories">
+                <option value="salary">💰 Salary</option>
+                <option value="freelance">💻 Freelance</option>
+                <option value="investment">📈 Investment</option>
+                <option value="gift">🎁 Gift</option>
+                <option value="other-income">💵 Other Income</option>
+              </optgroup>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="input-date" class="form-label">Date</label>
+            <input type="date" id="input-date" class="form-input">
+          </div>
+        </div>
+
+        <button type="submit" class="btn-submit" id="btn-submit">
+          <span class="btn-submit__text">Add Transaction</span>
+          <span class="btn-submit__icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+              <line x1="12" y1="5" x2="12" y2="19"/>
+              <line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+          </span>
+          <!-- Checkmark icon shown during success state -->
+          <span class="btn-submit__check" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="20 6 9 17 4 12"/>
+            </svg>
+          </span>
+        </button>
+      </form>
+    </section>
+
+    <!-- ──────────────── Transaction History ──────────────── -->
+    <section class="history-section glass-card" id="history-section">
+      <div class="history-header">
+        <h2 class="section-title">
+          Transaction History
+          <span class="transaction-count" id="transaction-count"></span>
+        </h2>
+        <div class="filter-group" id="filter-group">
+          <span class="filter-pill" id="filter-pill"></span>
+          <button class="filter-btn active" data-filter="all" id="filter-all">All</button>
+          <button class="filter-btn" data-filter="income" id="filter-income">Income</button>
+          <button class="filter-btn" data-filter="expense" id="filter-expense">Expenses</button>
+        </div>
+      </div>
+      <div class="search-bar">
+        <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <circle cx="11" cy="11" r="8"/>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+        </svg>
+        <input type="text" id="search-input" class="search-input" placeholder="Search transactions...">
+        <button class="search-clear hidden" id="search-clear" aria-label="Clear search">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+      <div class="transactions-list" id="transactions-list">
+        <!-- Transactions rendered here by JS -->
+      </div>
+      <div class="empty-state" id="empty-state">
+        <div class="empty-state__icon">
+          <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round">
+            <rect x="2" y="5" width="20" height="14" rx="2"/>
+            <line x1="2" y1="10" x2="22" y2="10"/>
+          </svg>
+        </div>
+        <p class="empty-state__title">No transactions yet</p>
+        <p class="empty-state__desc">Add your first transaction above to start tracking</p>
+        <button type="button" class="empty-state__cta" id="empty-cta">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+            <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+          </svg>
+          Add First Transaction
+        </button>
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="app-footer">
+      <p>Built with precision & passion &middot; ExpenseFlow</p>
+    </footer>
+  </div>
+
+  <!-- ──────────────── Toast Container ──────────────── -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <!-- ──────────────── Confirm Modal ──────────────── -->
+  <div class="modal-overlay" id="modal-overlay">
+    <div class="modal" id="confirm-modal">
+      <div class="modal__icon" id="modal-icon">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <circle cx="12" cy="12" r="10"/>
+          <line x1="12" y1="8" x2="12" y2="12"/>
+          <line x1="12" y1="16" x2="12.01" y2="16"/>
+        </svg>
+      </div>
+      <h3 class="modal__title" id="modal-title">Are you sure?</h3>
+      <p class="modal__desc" id="modal-desc">This action cannot be undone.</p>
+      <div class="modal__actions">
+        <button class="modal__btn modal__btn--cancel" id="modal-cancel">Cancel</button>
+        <button class="modal__btn modal__btn--confirm" id="modal-confirm">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
